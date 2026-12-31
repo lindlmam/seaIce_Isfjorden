@@ -16,6 +16,8 @@ Saves every Arctic ice chart that MET Norway's Norwegian Ice Service publishes a
 - If MET Norway reissues a chart, both versions are kept (`_r2`), and the map shows the newer one.
 - If the newest chart is more than 6 days old, the morning run fails and GitHub emails the repository owner.
 
+Each run also copies zips that are missing on Nextcloud to `3_data/seaIceCharts/<year>/`. It never overwrites or deletes anything there. It needs three repository secrets: `NEXTCLOUD_URL` (only the server, such as `https://cloud.example.org`), `NEXTCLOUD_USERNAME` and `NEXTCLOUD_APP_PASSWORD`. Without them this step is skipped.
+
 Run it yourself:
 
 ```

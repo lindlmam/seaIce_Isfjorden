@@ -44,9 +44,15 @@ jobs:
         if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
         with:
           path: site
+      - name: Copy new zips to Nextcloud
+        run: python -m collector.nextcloud
+        env:
+          NEXTCLOUD_URL: ${{ secrets.NEXTCLOUD_URL }}
+          NEXTCLOUD_USERNAME: ${{ secrets.NEXTCLOUD_USERNAME }}
+          NEXTCLOUD_APP_PASSWORD: ${{ secrets.NEXTCLOUD_APP_PASSWORD }}
       # A failed run makes GitHub email the repository owner.
       - name: Check that charts still arrive
-        if: github.event.schedule == '17 7 * * *'
+        if: ${{ !cancelled() && github.event.schedule == '17 7 * * *' }}
         run: python -m collector.collect --check-stale 6
   publish:
     needs: collect
