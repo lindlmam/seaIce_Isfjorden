@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Svalbard ice charts</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">Svalbard ice chart</h1>
+    <p id="sub">Loading…</p>
+  </div>
+  <div class="views" role="group" aria-label="Map view">
+    <button type="button" data-view="isfjorden">Isfjorden</button>
+    <button type="button" data-view="svalbard">Svalbard</button>
+  </div>
+</header>
+<main>
+  <div id="map"></div>
+  <ul id="legend" aria-label="Ice classes"></ul>
+</main>
+<footer>
+  <div class="controls">
+    <button type="button" id="prev" aria-label="Previous chart">‹</button>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Chart date">
+    <button type="button" id="next" aria-label="Next chart">›</button>
+    <input type="date" id="date" aria-label="Go to date">
+  </div>
+  <p class="credit">Ice charts: <a href="https://cryo.met.no/en/latest-ice-charts">MET Norway, Norwegian Ice Service</a>, cropped and simplified here.
+  Coastline: GSHHG. <a id="raw" href="#">Original shapefile for this date</a></p>
+</footer>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
