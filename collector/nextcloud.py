@@ -1,4 +1,7 @@
-"""Copy every zip in raw/ that Nextcloud does not have yet. Never overwrites or deletes there.
+"""Move the zips in raw/ to Nextcloud. Never overwrites or deletes anything there.
+
+A zip leaves raw/ only after it was downloaded again from Nextcloud and matched.
+If Nextcloud is unreachable, it stays in raw/, is committed, and is tried next time.
 
 Settings come from the environment (repository secrets on GitHub):
 NEXTCLOUD_URL, NEXTCLOUD_USERNAME, NEXTCLOUD_APP_PASSWORD
@@ -9,9 +12,8 @@ import os
 import sys
 import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
 from collector.collect import ROOT
 
@@ -43,15 +45,14 @@ class Nextcloud:
             if e.code != 405:  # 405: it exists already
                 raise
 
-    def sizes(self, folder):
-        """{file name: size} for one folder."""
-        reply = self.request("PROPFIND", self.files + quote(folder), headers={"Depth": "1"})
-        found = {}
-        for item in ET.fromstring(reply).iter("{DAV:}response"):
-            size = item.find(".//{DAV:}getcontentlength")
-            if size is not None and size.text:
-                found[unquote(item.find("{DAV:}href").text).rsplit("/", 1)[-1]] = int(size.text)
-        return found
+    def download(self, path):
+        """The file's content, or None if it is not there."""
+        try:
+            return self.request("GET", self.files + quote(path))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            raise
 
     def upload(self, path, content):
         self.request("PUT", self.files + quote(path), content,
@@ -59,22 +60,25 @@ class Nextcloud:
 
 
 def sync(cloud, root=ROOT):
-    """Upload what is missing. Returns (uploaded names, names whose copy differs in size)."""
-    parts = FOLDER.split("/")
-    for i in range(1, len(parts) + 1):
-        cloud.make_folder("/".join(parts[:i]))
-    uploaded, different = [], []
-    for year in sorted(p for p in (root / "raw").iterdir() if p.is_dir()):
-        folder = f"{FOLDER}/{year.name}"
-        cloud.make_folder(folder)
-        there = cloud.sizes(folder)
-        for f in sorted(year.glob("*.zip")):
-            if f.name not in there:
-                cloud.upload(f"{folder}/{f.name}", f.read_bytes())
-                uploaded.append(f.name)
-        there = cloud.sizes(folder)
-        different += [f.name for f in year.glob("*.zip") if there.get(f.name) != f.stat().st_size]
-    return uploaded, different
+    """Returns (moved names, names that exist on Nextcloud with other content)."""
+    waiting = sorted((root / "raw").glob("*/*.zip"))
+    moved, different = [], []
+    for f in waiting:
+        folder = f"{FOLDER}/{f.parent.name}"
+        path, content = f"{folder}/{f.name}", f.read_bytes()
+        there = cloud.download(path)
+        if there is None:
+            parts = folder.split("/")
+            for i in range(1, len(parts) + 1):
+                cloud.make_folder("/".join(parts[:i]))
+            cloud.upload(path, content)
+            there = cloud.download(path)
+        if there == content:
+            f.unlink()
+            moved.append(f.name)
+        else:
+            different.append(f.name)
+    return moved, different
 
 
 def main():
@@ -84,15 +88,15 @@ def main():
         print("Nextcloud is not set up yet, skipping. Missing: " + ", ".join(missing))
         return
     try:
-        uploaded, different = sync(Nextcloud(*values))
+        moved, different = sync(Nextcloud(*values))
     except urllib.error.HTTPError as e:
         hint = " Check the username and app password." if e.code in (401, 403) else ""
         sys.exit(f"Nextcloud answered {e.code} {e.reason}.{hint}")
-    except urllib.error.URLError as e:
-        sys.exit(f"Could not reach Nextcloud: {e.reason}")
-    print(f"uploaded {len(uploaded)} new chart(s) to Nextcloud")
+    except OSError as e:  # includes timeouts and refused connections
+        sys.exit(f"Could not reach Nextcloud: {getattr(e, 'reason', e)}")
+    print(f"moved {len(moved)} chart(s) to Nextcloud")
     if different:
-        sys.exit("Copies on Nextcloud differ in size: " + ", ".join(different))
+        sys.exit("Nextcloud has other content under these names, so they stay in raw/: " + ", ".join(different))
 
 
 if __name__ == "__main__":

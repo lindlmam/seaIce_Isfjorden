@@ -49,7 +49,7 @@ def test_reissued_chart_keeps_both(tmp_path):
     collect.store(chart(cls="Close Drift Ice"), tmp_path)
     assert len(list(tmp_path.glob("raw/*/*"))) == 2
     [entry] = index(tmp_path)
-    assert entry["raw"].endswith("_r2.zip")
+    assert entry["zip"].endswith("_r2.zip")
     assert collect.store(chart(), tmp_path) is None
     assert "Close Drift Ice" in (tmp_path / "site/data/2027-01-04.json").read_text()
 

@@ -43,13 +43,9 @@ def server():
                     return self.reply(412)
                 files[path] = body
                 return self.reply(201)
-            rows = f"<d:response><d:href>{self.path}/</d:href></d:response>" + "".join(
-                f"<d:response><d:href>{HOME}{p}</d:href><d:propstat><d:prop><d:getcontentlength>{len(c)}"
-                "</d:getcontentlength></d:prop></d:propstat></d:response>"
-                for p, c in files.items() if p.startswith(path + "/"))
-            self.reply(207, f'<d:multistatus xmlns:d="DAV:">{rows}</d:multistatus>'.encode())
+            return self.reply(200, files[path]) if path in files else self.reply(404)
 
-        do_GET = do_PUT = do_MKCOL = do_PROPFIND = handle_any
+        do_GET = do_PUT = do_MKCOL = handle_any
 
         def log_message(self, *a):
             pass
@@ -67,7 +63,7 @@ def root(tmp_path):
     return tmp_path
 
 
-def test_uploads_only_what_is_missing(server, root):
+def test_moves_zips_and_leaves_none_behind(server, root):
     url, files = server
     cloud = Nextcloud(url + "/", "me@x.no", "pw")
     assert sync(cloud, root) == (["a.zip"], [])
@@ -75,13 +71,23 @@ def test_uploads_only_what_is_missing(server, root):
     assert sync(cloud, root) == (["b.zip"], [])
     assert sync(cloud, root) == ([], [])
     assert files == {"3_data/seaIceCharts/2027/a.zip": b"one", "3_data/seaIceCharts/2027/b.zip": b"two"}
+    assert not list(root.glob("raw/*/*.zip"))
 
 
-def test_differing_copy_is_reported_and_left_alone(server, root):
+def test_differing_copy_keeps_both(server, root):
     url, files = server
-    files["3_data/seaIceCharts/2027/a.zip"] = b"other content"
+    files["3_data/seaIceCharts/2027/a.zip"] = b"other"
     assert sync(Nextcloud(url, "me@x.no", "pw"), root) == ([], ["a.zip"])
-    assert files["3_data/seaIceCharts/2027/a.zip"] == b"other content"
+    assert files["3_data/seaIceCharts/2027/a.zip"] == b"other"
+    assert (root / "raw/2027/a.zip").read_bytes() == b"one"
+
+
+def test_failed_upload_keeps_zip(server, root, monkeypatch):
+    cloud = Nextcloud(server[0], "me@x.no", "pw")
+    monkeypatch.setattr(cloud, "upload", lambda *a: (_ for _ in ()).throw(TimeoutError()))
+    with pytest.raises(OSError):
+        sync(cloud, root)
+    assert (root / "raw/2027/a.zip").exists()
 
 
 def test_wrong_password(server):

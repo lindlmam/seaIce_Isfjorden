@@ -4,7 +4,7 @@ Saves every Arctic ice chart that MET Norway's Norwegian Ice Service publishes a
 
 | Folder | Content |
 |---|---|
-| `raw/<year>/` | the original zips, unchanged, whole Arctic. Use these for analysis. |
+| `raw/<year>/` | original zips that could not be moved to Nextcloud yet. Normally empty. |
 | `site/data/` | one GeoJSON per chart for the map: cropped to 0–40°E, 74–83°N and simplified to 100 m |
 | `collector/` | the script |
 
@@ -16,7 +16,9 @@ Saves every Arctic ice chart that MET Norway's Norwegian Ice Service publishes a
 - If MET Norway reissues a chart, both versions are kept (`_r2`), and the map shows the newer one.
 - If the newest chart is more than 6 days old, the morning run fails and GitHub emails the repository owner.
 
-Each run also copies zips that are missing on Nextcloud to `3_data/seaIceCharts/<year>/`. It never overwrites or deletes anything there. It needs three repository secrets: `NEXTCLOUD_URL` (only the server, such as `https://cloud.example.org`), `NEXTCLOUD_USERNAME` and `NEXTCLOUD_APP_PASSWORD`. Without them this step is skipped.
+The original zips (whole Arctic, unchanged) go to Nextcloud, in `3_data/seaIceCharts/<year>/`. A zip leaves `raw/` only after the copy on Nextcloud was read back and matched. If that fails, the zip is committed here, the run fails so that GitHub sends an email, and the next run tries again. Nothing on Nextcloud is ever overwritten or deleted.
+
+This needs three repository secrets: `NEXTCLOUD_URL` (only the server, such as `https://cloud.example.org`), `NEXTCLOUD_USERNAME` and `NEXTCLOUD_APP_PASSWORD`. Without them, zips stay in `raw/`.
 
 Run it yourself:
 
@@ -29,10 +31,10 @@ python -m pytest
 
 ## Before you measure ice areas
 
-Ice polygons run over land, including fast ice, so clip them with a coastline first. Use the zips in `raw/`, not the simplified map files.
+Ice polygons run over land, including fast ice, so clip them with a coastline first. Use the original zips on Nextcloud, not the simplified map files.
 
 ## Credits
 
-- Ice charts: MET Norway, Norwegian Ice Service, https://cryo.met.no/en/latest-ice-charts
+- Ice charts: based on data from MET Norway, Norwegian Ice Service, https://cryo.met.no/en/latest-ice-charts, under [CC BY 4.0 / NLOD](https://www.met.no/en/free-meteorological-data/Licensing-and-crediting). The map files are cropped and simplified.
 - Coastline: GSHHG (LGPL), prepared with `tools/build_land.py`
 - Map library: Leaflet (BSD 2-Clause)

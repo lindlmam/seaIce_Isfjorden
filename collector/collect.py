@@ -1,6 +1,6 @@
 """Fetch MET Norway's current Arctic ice chart and archive it if it is new.
 
-raw/<year>/   the original zips, byte for byte
+raw/<year>/   the original zips, byte for byte, waiting for collector.nextcloud to move them
 site/data/    one simplified Svalbard GeoJSON per chart, plus index.json
 """
 import argparse
@@ -128,7 +128,7 @@ def store(blob, root=ROOT):
 
     entry = same_day[0] if same_day else {"date": date.isoformat(), "sha256": []}
     entry["sha256"].append(digest)
-    entry["raw"] = raw.relative_to(root).as_posix()
+    entry["zip"] = raw.relative_to(root / "raw").as_posix()  # same path inside the Nextcloud folder
     if not same_day:
         index["charts"].append(entry)
     index["charts"].sort(key=lambda c: c["date"])
@@ -156,7 +156,7 @@ def main():
         return
     for blob in ([f.read_bytes() for f in a.file] if a.file else [download()]):
         entry = store(blob)
-        print(f"stored {entry['raw']}" if entry else f"already have the chart of {inspect(blob)[0]}")
+        print(f"stored {entry['zip']}" if entry else f"already have the chart of {inspect(blob)[0]}")
 
 
 if __name__ == "__main__":

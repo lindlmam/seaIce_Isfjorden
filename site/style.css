@@ -17,3 +17,5 @@ footer { padding:10px 16px; }
 .controls input[type=range] { flex:1; min-width:60px; accent-color:var(--accent); }
 .credit { margin:8px 0 0; font-size:13px; color:var(--muted); } a { color:var(--accent); }
 @media (max-width:560px) { #legend { font-size:11px; padding:5px 8px; } button { padding:6px 10px; } }
+#source { position:absolute; z-index:1000; right:10px; bottom:10px; max-width:min(330px,62%); margin:0; padding:8px 12px; font-size:14px; background:var(--bg); border:1px solid var(--line); border-radius:6px; }
+@media (max-width:560px) { #source { font-size:12px; padding:6px 8px; } }

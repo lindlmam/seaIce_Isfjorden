@@ -1,4 +1,3 @@
-const REPO = "https://github.com/lindlmam/seaIce_Isfjorden";
 // WMO standard colours for total sea ice concentration. Order = legend order.
 const CLASSES = {
   "Fast Ice": ["#969696", "land-fast"],
@@ -40,12 +39,11 @@ const cache = new Map();
 
 async function show(index) {
   current = index;
-  const { date, raw } = charts[index];
+  const { date } = charts[index];
   $("slider").value = index;
   $("date").value = date;
   $("prev").disabled = index === 0;
   $("next").disabled = index === charts.length - 1;
-  $("raw").href = `${REPO}/raw/main/${raw}`;
   if (!cache.has(date)) cache.set(date, getJSON(`data/${date}.json`));
   let data;
   try {
