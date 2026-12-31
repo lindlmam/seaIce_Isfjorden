@@ -39,12 +39,18 @@ const cache = new Map();
 
 async function show(index) {
   current = index;
-  const { date } = charts[index];
+  const { date, thesis } = charts[index];
   $("slider").value = index;
   $("date").value = date;
   $("prev").disabled = index === 0;
   $("next").disabled = index === charts.length - 1;
-  if (!cache.has(date)) cache.set(date, getJSON(`data/${date}.json`));
+  // While the slider is dragged, load only the chart where it rests.
+  await new Promise((done) => setTimeout(done, cache.has(date) ? 0 : 80));
+  if (index !== current) return;
+  if (!cache.has(date)) {
+    if (cache.size >= 100) cache.delete(cache.keys().next().value);
+    cache.set(date, getJSON(`data/${thesis ? "thesis/" : ""}${date}.json`));
+  }
   let data;
   try {
     data = await cache.get(date);
@@ -61,9 +67,11 @@ async function show(index) {
   if (layer) layer.remove();
   layer = fresh;
   const day = new Date(`${date}T00:00:00Z`);
-  $("title").textContent = "Svalbard ice chart, " + day.toLocaleDateString("en-GB",
+  $("title").textContent = (thesis ? "Isfjorden" : "Svalbard") + " ice chart, " + day.toLocaleDateString("en-GB",
     { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  $("sub").textContent = `${index === charts.length - 1 ? "Newest chart" : "Older chart"}, ${index + 1} of ${charts.length} collected`;
+  const kind = !thesis ? (index === charts.length - 1 ? "Newest chart" : "Older chart")
+    : data.features.length ? "Archive chart, Isfjorden only" : "Archive chart, nothing drawn in Isfjorden";
+  $("sub").textContent = `${kind}, ${index + 1} of ${charts.length}`;
   history.replaceState(null, "", `#${date}`);
 }
 
@@ -79,7 +87,13 @@ function nearest(date) {
     style: { fillColor: "#e9e4d8", fillOpacity: 1, color: "#4a4a45", weight: 0.8 },
   }).addTo(map)).catch(console.error);
   try {
-    charts = (await getJSON("data/index.json", { cache: "no-cache" })).charts;
+    const daily = getJSON("data/index.json", { cache: "no-cache" });
+    // The page still works with the daily charts alone if the archive's list is missing.
+    const archive = await getJSON("data/thesis/index.json").catch((e) => (console.error(e), { dates: [] }));
+    charts = (await daily).charts;
+    const have = new Set(charts.map((c) => c.date));
+    charts = archive.dates.filter((d) => !have.has(d)).map((date) => ({ date, thesis: true })).concat(charts)
+      .sort((a, b) => (a.date < b.date ? -1 : 1));
     if (!charts.length) throw new Error("no charts");
   } catch (e) {
     $("sub").textContent = "No charts could be loaded.";

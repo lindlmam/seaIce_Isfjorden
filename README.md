@@ -6,6 +6,7 @@ Saves every Arctic ice chart that MET Norway's Norwegian Ice Service publishes a
 |---|---|
 | `raw/<year>/` | original zips that could not be moved to Nextcloud yet. Normally empty. |
 | `site/data/` | one GeoJSON per chart for the map: cropped to 0–40°E, 74–83°N and simplified to 100 m |
+| `site/data/thesis/` | charts from 7 January 1967 to 14 February 2025, Isfjorden only, made once with `tools/build_thesis.py` |
 | `collector/` | the script |
 
 ## How it runs
@@ -28,6 +29,10 @@ python -m collector.collect                      # fetch today's chart
 python -m collector.collect --file old_chart.zip # add an older chart in the same format
 python -m pytest
 ```
+
+## Archive charts, 1967 to 2025
+
+These come from the archive that MET Norway's ice service provided for a master's thesis, published at https://doi.org/10.5281/zenodo.19678997. For the map, repeated polygons were removed, the class with more ice wins where classes overlap, and two days with only "Unknown" ice (1990-01-22 and 2004-05-14) were left out. There are no charts between 15 February 2025 and the first collected one. Before about 2015, open water was often not drawn.
 
 ## Before you measure ice areas
 
