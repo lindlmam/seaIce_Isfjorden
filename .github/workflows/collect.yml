@@ -1,8 +1,15 @@
 name: Collect ice chart
 on:
-  schedule: # UTC. Charts come out Monday to Friday after 15:00.
-    - cron: "17 15,16,18,21 * * 1-5"
-    - cron: "17 7 * * *" # catches late charts, and checks that charts still arrive
+  # UTC. Charts come out Monday to Friday after 15:00 and stay online until the
+  # next one. GitHub starts scheduled runs late or skips them, so try often.
+  schedule:
+    - cron: "17 15 * * 1-5"
+    - cron: "43 16 * * 1-5"
+    - cron: "37 18 * * 1-5"
+    - cron: "23 20 * * 1-5"
+    - cron: "47 22 * * 1-5"
+    - cron: "17 7 * * *" # the two morning runs also check that charts still arrive
+    - cron: "41 11 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -60,7 +67,7 @@ jobs:
           echo "::error::Zips could not be moved to Nextcloud. They are safe in raw/ and will be tried again."
           exit 1
       - name: Check that charts still arrive
-        if: ${{ !cancelled() && github.event.schedule == '17 7 * * *' }}
+        if: ${{ !cancelled() && contains(fromJSON('["17 7 * * *", "41 11 * * *"]'), github.event.schedule) }}
         run: python -m collector.collect --check-stale 6
   publish:
     needs: collect
