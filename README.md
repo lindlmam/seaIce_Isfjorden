@@ -15,7 +15,7 @@ Saves every Arctic ice chart that MET Norway's Norwegian Ice Service publishes a
 
 - A chart is identified by the date in its file names and a checksum of its contents.
 - If MET Norway reissues a chart, both versions are kept (`_r2`), and the map shows the newer one.
-- If the newest chart is more than 6 days old, the morning runs fail and GitHub emails the repository owner.
+- If a weekday passes without a chart, the next morning's run opens an issue, which GitHub emails to the repository owner. Weekends, Norwegian public holidays, 24 and 31 December don't count, because MET Norway publishes nothing then.
 
 The original zips (whole Arctic, unchanged) go to Nextcloud, in `3_data/seaIceCharts/<year>/`. A zip leaves `raw/` only after the copy on Nextcloud was read back and matched. If that fails, the zip is committed here, the run fails so that GitHub sends an email, and the next run tries again. Nothing on Nextcloud is ever overwritten or deleted.
 

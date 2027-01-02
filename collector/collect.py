@@ -136,24 +136,11 @@ def store(blob, root=ROOT):
     return entry
 
 
-def days_since_last(root, today):
-    charts = load_index(root)["charts"]
-    return (today - dt.date.fromisoformat(charts[-1]["date"])).days if charts else None
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--check-stale", type=int, metavar="DAYS",
-                   help="only check the archive: fail if the newest chart is older than DAYS")
     p.add_argument("--file", type=Path, action="append",
                    help="archive this zip instead of downloading (repeatable, for old charts)")
     a = p.parse_args()
-    if a.check_stale is not None:
-        age = days_since_last(ROOT, dt.datetime.now(dt.timezone.utc).date())
-        print(f"newest chart is {age} days old")
-        if age is None or age > a.check_stale:
-            sys.exit(f"No new ice chart for more than {a.check_stale} days. Check {URL}")
-        return
     for blob in ([f.read_bytes() for f in a.file] if a.file else [download()]):
         entry = store(blob)
         print(f"stored {entry['zip']}" if entry else f"already have the chart of {inspect(blob)[0]}")

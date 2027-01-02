@@ -8,13 +8,18 @@ on:
     - cron: "37 18 * * 1-5"
     - cron: "23 20 * * 1-5"
     - cron: "47 22 * * 1-5"
-    - cron: "17 7 * * *" # the two morning runs also check that charts still arrive
+    - cron: "17 7 * * *"
     - cron: "41 11 * * *"
   workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test alert
+        type: boolean
   push:
     branches: [main]
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 concurrency:
@@ -66,9 +71,11 @@ jobs:
         run: |
           echo "::error::Zips could not be moved to Nextcloud. They are safe in raw/ and will be tried again."
           exit 1
-      - name: Check that charts still arrive
-        if: ${{ !cancelled() && contains(fromJSON('["17 7 * * *", "41 11 * * *"]'), github.event.schedule) }}
-        run: python -m collector.collect --check-stale 6
+      - name: Alert about weekdays without a chart
+        if: ${{ !cancelled() }}
+        run: python -m collector.watch ${{ inputs.test_alert && '--test' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
   publish:
     needs: collect
     if: ${{ !cancelled() && needs.collect.outputs.publish == 'true' }}

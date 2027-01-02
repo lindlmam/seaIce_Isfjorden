@@ -1,4 +1,3 @@
-import datetime as dt
 import io
 import json
 import zipfile
@@ -58,7 +57,6 @@ def test_old_chart_is_put_in_date_order(tmp_path):
     collect.store(chart("20270104"), tmp_path)
     collect.store(chart("20250310"), tmp_path)
     assert [c["date"] for c in index(tmp_path)] == ["2025-03-10", "2027-01-04"]
-    assert collect.days_since_last(tmp_path, dt.date(2027, 1, 8)) == 4
 
 
 @pytest.mark.parametrize("blob", [chart(names="../NIS_arctic_20270104_pl_a"), chart(names="other")])
