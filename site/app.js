@@ -39,7 +39,7 @@ const cache = new Map();
 
 async function show(index) {
   current = index;
-  const { date, thesis } = charts[index];
+  const { date, thesis, backup } = charts[index];
   $("slider").value = index;
   $("date").value = date;
   $("prev").disabled = index === 0;
@@ -49,7 +49,7 @@ async function show(index) {
   if (index !== current) return;
   if (!cache.has(date)) {
     if (cache.size >= 100) cache.delete(cache.keys().next().value);
-    cache.set(date, getJSON(`data/${thesis ? "thesis/" : ""}${date}.json`));
+    cache.set(date, getJSON(`data/${thesis ? "thesis/" : backup ? "copernicus/" : ""}${date}.json`));
   }
   let data;
   try {
@@ -69,7 +69,11 @@ async function show(index) {
   const day = new Date(`${date}T00:00:00Z`);
   $("title").textContent = (thesis ? "Isfjorden" : "Svalbard") + " ice chart, " + day.toLocaleDateString("en-GB",
     { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const kind = !thesis ? (index === charts.length - 1 ? "Newest chart" : "Older chart")
+  $("backup").hidden = !backup;
+  $("source").hidden = !!backup;
+  $("grid-source").textContent = backup === "met" ? "MET Norway's data server" : "Copernicus Marine";
+  $("copernicus-credit").hidden = backup !== "copernicus";
+  const kind = backup ? "Backup chart" : !thesis ? (index === charts.length - 1 ? "Newest chart" : "Older chart")
     : data.features.length ? "Archive chart, Isfjorden only" : "Archive chart, nothing drawn in Isfjorden";
   $("sub").textContent = `${kind}, ${index + 1} of ${charts.length}`;
   history.replaceState(null, "", `#${date}`);
@@ -90,9 +94,12 @@ function nearest(date) {
     const daily = getJSON("data/index.json", { cache: "no-cache" });
     // The page still works with the daily charts alone if the archive's list is missing.
     const archive = await getJSON("data/thesis/index.json").catch((e) => (console.error(e), { dates: [] }));
-    charts = (await daily).charts;
-    const have = new Set(charts.map((c) => c.date));
-    charts = archive.dates.filter((d) => !have.has(d)).map((date) => ({ date, thesis: true })).concat(charts)
+    const grid = await getJSON("data/copernicus/index.json", { cache: "no-cache" }).catch((e) => (console.error(e), { charts: [] }));
+    // One chart per day: MET Norway's own, else the archive's, else the backup.
+    const byDate = new Map(grid.charts.map(({ date, source }) => [date, { date, backup: source }]));
+    for (const date of archive.dates) byDate.set(date, { date, thesis: true });
+    for (const c of (await daily).charts) byDate.set(c.date, c);
+    charts = [...byDate.values()]
       .sort((a, b) => (a.date < b.date ? -1 : 1));
     if (!charts.length) throw new Error("no charts");
   } catch (e) {

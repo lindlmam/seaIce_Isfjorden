@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 
+from collector.backup import load_backups
 from collector.collect import ROOT, load_index
 
 LABEL = "missing chart"
@@ -55,11 +56,12 @@ def title(day):
     return f"No ice chart for {day:%A} {day.day} {day:%B %Y}"
 
 
-def body(day, newest):
+def body(day, newest, backup=False):
     return (f"{day:%A} {day.day} {day:%B %Y} was a normal working day in Norway, but no chart with that date was collected. "
             f"The newest chart we have is from {newest}.\n\n"
             f"Look at [MET Norway's page]({PAGE}): if it shows that day's chart, the collector has a problem. "
             "If not, MET Norway probably skipped the day or is late.\n\n"
+            + ("Until then the map shows a backup chart from Copernicus Marine, marked as a backup.\n\n" if backup else "") +
             "This issue closes by itself if the chart is added later. Closing it yourself means no more messages about this day.")
 
 
@@ -79,13 +81,14 @@ def main():
                    "Nothing is wrong. If GitHub sent you an email about this, the alert works.")
         return
     have = {dt.date.fromisoformat(c["date"]) for c in load_index(ROOT)["charts"]}
+    backups = {c["date"] for c in load_backups(ROOT)}
     missing = missing_days(have, dt.datetime.now(dt.timezone.utc))
     issues = json.loads(gh("issue", "list", "--label", LABEL, "--state", "all", "--limit", "500",
                            "--json", "number,title,state"))
     known = {i["title"] for i in issues}
     for day in missing:
         if title(day) not in known:
-            open_issue(title(day), body(day, max(have)))
+            open_issue(title(day), body(day, max(have), day.isoformat() in backups))
     arrived = {title(d) for d in have}
     for i in issues:
         if i["state"] == "OPEN" and i["title"] in arrived:

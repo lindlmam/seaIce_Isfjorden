@@ -27,7 +27,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       publish: ${{ steps.save.outputs.changed == 'true' || github.event_name != 'schedule' }}
     steps:
@@ -50,6 +50,22 @@ jobs:
           NEXTCLOUD_URL: ${{ secrets.NEXTCLOUD_URL }}
           NEXTCLOUD_USERNAME: ${{ secrets.NEXTCLOUD_USERNAME }}
           NEXTCLOUD_APP_PASSWORD: ${{ secrets.NEXTCLOUD_APP_PASSWORD }}
+      # Backup charts never stop the run: the alert below already reports a missing day.
+      - name: Look for days that need a backup chart
+        id: backup
+        continue-on-error: true
+        run: python -m collector.backup --pending
+      - name: Fetch backup charts from Copernicus Marine
+        if: steps.backup.outputs.pending > 0
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          if [ -z "$COPERNICUSMARINE_SERVICE_USERNAME" ]; then echo "::notice::No Copernicus Marine login yet, so no backup charts."; exit 0; fi
+          pip install -r requirements-backup.txt
+          python -m collector.backup
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
       - id: save
         run: |
           git add -A site/data

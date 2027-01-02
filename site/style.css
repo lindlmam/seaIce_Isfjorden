@@ -19,3 +19,8 @@ footer { padding:10px 16px; }
 @media (max-width:560px) { #legend { font-size:11px; padding:5px 8px; } button { padding:6px 10px; } }
 #source { position:absolute; z-index:1000; right:10px; bottom:10px; max-width:min(330px,62%); margin:0; padding:8px 12px; font-size:14px; background:var(--bg); border:1px solid var(--line); border-radius:6px; }
 @media (max-width:560px) { #source { font-size:12px; padding:6px 8px; } }
+#backup { position:absolute; z-index:1000; left:50px; bottom:36px; max-width:min(380px,calc(100% - 60px)); padding:10px 14px; background:#fff3cd; border:2px solid #b26a00; border-radius:6px; font-size:14px; }
+#backup[hidden],#source[hidden] { display:none; }
+#backup strong { font-size:16px; color:#7a4700; }
+#backup p { margin:4px 0 0; } #backup .by { font-size:12px; }
+@media (max-width:560px) { #backup { left:10px; max-width:calc(100% - 20px); font-size:12px; padding:6px 10px; } #backup strong { font-size:14px; } #backup .by { font-size:11px; } }

@@ -1,0 +1,68 @@
+{
+ "charts": [
+  {
+   "date": "2025-02-17",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-18",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-19",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-20",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-21",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-24",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-25",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-26",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-27",
+   "source": "met"
+  },
+  {
+   "date": "2025-02-28",
+   "source": "met"
+  },
+  {
+   "date": "2025-03-03",
+   "source": "met"
+  },
+  {
+   "date": "2025-03-04",
+   "source": "met"
+  },
+  {
+   "date": "2025-03-05",
+   "source": "met"
+  },
+  {
+   "date": "2025-03-06",
+   "source": "met"
+  },
+  {
+   "date": "2025-03-07",
+   "source": "met"
+  },
+  {
+   "date": "2025-03-10",
+   "source": "met"
+  }
+ ]
+}
